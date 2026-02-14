@@ -1,11 +1,8 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
-import { Download, Check, AlertCircle, IndianRupee, X, ArrowLeft } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Check, AlertCircle, X, Upload, Trash2 } from 'lucide-react';
 
 const DarshanRegistration = () => {
-    const [qrUrl, setQrUrl] = useState(null);
-    const [qrLoading, setQrLoading] = useState(false);
-
     const [step, setStep] = useState('form');
     const [showSuccessPopup, setShowSuccessPopup] = useState(false);
     const [currentDevotee, setCurrentDevotee] = useState({
@@ -13,15 +10,16 @@ const DarshanRegistration = () => {
         age: '',
         gender: '',
         category: '',
-        darshan: ''
+        darshan: '',
+        mobile: '',
+        aadhaar: null
     });
     const [savedDevotees, setSavedDevotees] = useState([]);
-    const [mobile, setMobile] = useState('');
-    const [paymentMode, setPaymentMode] = useState('');
     const [editingDevotee, setEditingDevotee] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
     const topRef = useRef(null);
+    const fileInputRef = useRef(null);
 
     const darshanOptions = {
         'Jyotirlingas': [
@@ -31,34 +29,40 @@ const DarshanRegistration = () => {
             'SHRI TRIMBAKESHWAR MANDIR',
             'SHRI BHOJESHWAR MANDIR'
         ],
-        'Shakti Peethas/Devi Temples': [
-            'SHRI GADKALIKA MATA',
-            'MAA SHARDA DEVI',
-            'MAA HARSIDDHI DEVI SHAKTIPEETH',
-            'MAA BAGLAMUKHI',
-            'MAHALAXMI KOLHAPUR',
-            'AMBAJI TEMPLE',
-            'BHADRAKALI SHAKTIPEETH',
-            'CHAMUNDA DEVI',
-            'ANNAPOORNA MATA MANDIR'
-        ],
-        'Char Dham & Pilgrimage Circuits': [
-            'CHAR DHAM PART-1 (YAMUNOTRI)',
-            'PART-2 (GANGOTRI)',
-            'PART-3 (KEDARNATH)',
-            'PART-4 (BADRINATH)'
-        ]
+    };
+
+    const handleFileUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            // Validate file type
+            const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+            if (!validTypes.includes(file.type)) {
+                setError('Please upload a valid file (JPG, PNG, or PDF)');
+                return;
+            }
+            
+            // Validate file size (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                setError('File size should be less than 5MB');
+                return;
+            }
+
+            setCurrentDevotee({ ...currentDevotee, aadhaar: file });
+            setError('');
+        }
+    };
+
+    const removeAadhaar = () => {
+        setCurrentDevotee({ ...currentDevotee, aadhaar: null });
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
     };
 
     const handleAddDevotee = () => {
         setError('');
 
-        if (!currentDevotee.name || !currentDevotee.age || !currentDevotee.gender ||
-            !currentDevotee.category || !currentDevotee.darshan) {
-            setError('Please fill all devotee details');
-            return;
-        }
-
+        // No required fields - just add the devotee with whatever info is provided
         if (editingDevotee !== null) {
             setSavedDevotees(savedDevotees.map(d =>
                 d.id === editingDevotee ? { ...currentDevotee, id: editingDevotee } : d
@@ -73,8 +77,14 @@ const DarshanRegistration = () => {
             age: '',
             gender: '',
             category: '',
-            darshan: ''
+            darshan: '',
+            mobile: '',
+            aadhaar: null
         });
+        
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
     };
 
     const editDevotee = (devotee) => {
@@ -83,11 +93,11 @@ const DarshanRegistration = () => {
             age: devotee.age,
             gender: devotee.gender,
             category: devotee.category,
-            darshan: devotee.darshan
+            darshan: devotee.darshan,
+            mobile: devotee.mobile,
+            aadhaar: devotee.aadhaar
         });
         setEditingDevotee(devotee.id);
-
-        // Scroll to top
         topRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
 
@@ -95,117 +105,64 @@ const DarshanRegistration = () => {
         setSavedDevotees(savedDevotees.filter(d => d.id !== id));
     };
 
-    const handleProceedToPayment = () => {
-        setError('');
-
-        if (!mobile || mobile.length !== 10) {
-            setError('Please enter a valid 10-digit mobile number');
-            return;
-        }
-
-        if (savedDevotees.length === 0) {
-            setError('Please add at least one devotee');
-            return;
-        }
-
-        setStep('payment');
-    };
-
     const handleFinalSubmit = async () => {
-        if (!isFreeDarshan && !paymentMode) {
-            setError('Please select a payment mode');
-            return;
-        }
         setIsSubmitting(true);
         setError('');
 
         try {
             const formData = new FormData();
-            formData.append(
-            'paymentMode',
-            isFreeDarshan ? 'FREE' : paymentMode
-        );
+            
+            // Prepare devotees array as JSON string
+            const devoteesData = savedDevotees.map(devotee => ({
+                name: devotee.name || "",
+                age: devotee.age ? parseInt(devotee.age) : 0,
+                gender: devotee.gender || "",
+                category: devotee.category || "",
+                darshan: devotee.darshan || "",
+                contact_number: devotee.mobile || "NA"
+            }));
+            
+            // Append devotees as JSON string
+            formData.append('devotees', JSON.stringify(devoteesData));
+            
+            // Append payment mode (using "FREE" as default since payment is removed)
+            formData.append('paymentMode', 'FREE');
+            
+            // Append each Aadhaar file with matching index
+            savedDevotees.forEach((devotee, index) => {
+                if (devotee.aadhaar) {
+                    formData.append(`aadhar_${index}`, devotee.aadhaar);
+                } else {
+                    // Backend expects matching count, so we need to send a placeholder or handle this
+                    // Create an empty file as placeholder
+                    const emptyFile = new File([], 'no-aadhaar.txt', { type: 'text/plain' });
+                    formData.append(`aadhar_${index}`, emptyFile);
+                }
+            });
 
-        savedDevotees.forEach((devotee, index) => {
-            formData.append(`name`, devotee.name);
-            formData.append(`age`, devotee.age);
-            formData.append(`gender`, devotee.gender);
-            formData.append(`category`, devotee.category);
-            formData.append(`darshan`, devotee.darshan);
-        });
-        for (let [key, value] of formData.entries()) {
-    console.log(key, value);
-}
-
-        const response = await fetch(
-            process.env.NEXT_PUBLIC_BACKEND_URL + '/instant-vr-darshan',
-            {
-                method: 'POST',
-                body: formData
-                // NO Content-Type header
+            const response = await fetch(
+                process.env.NEXT_PUBLIC_BACKEND_URL + '/shivratri-vr-darshan',
+                {
+                    method: 'POST',
+                    body: formData
+                }
+            );
+            
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => null);
+                throw new Error(errorData?.message || 'Registration failed');
             }
-        );
-        
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => null);
-            throw new Error(errorData?.message || 'Registration failed');
-        }
 
-        setShowSuccessPopup(true);
-        setTimeout(() => {
-            setShowSuccessPopup(false);
-            setStep('success');
-        }, 2000);
-            // await fetch(
-            //     process.env.NEXT_PUBLIC_BACKEND_URL + '/vr-darshan/register',
-            //     {
-            //         method: 'POST',
-            //         headers: { 'Content-Type': 'application/json' },
-            //         body: JSON.stringify({
-            //             mobile,
-            //             devotees: savedDevotees,
-            //             payment_mode: isFreeDarshan ? 'FREE' : paymentMode,
-            //             qr_used: paymentMode === 'upi',
-            //         })
-            //     }
-            // );
-
-            // setShowSuccessPopup(true);
-            // setTimeout(() => {
-            //     setShowSuccessPopup(false);
-            //     setStep('success');
-            // }, 2000);
+            setShowSuccessPopup(true);
+            setTimeout(() => {
+                setShowSuccessPopup(false);
+                setStep('success');
+            }, 2000);
 
         } catch (err) {
-            setError('Registration failed. Please try again.');
+            setError(err.message || 'Registration failed. Please try again.');
         } finally {
             setIsSubmitting(false);
-        }
-    };
-
-
-    const downloadQR = async () => {
-        if (!qrUrl) {
-            setError('QR not available to download');
-            return;
-        }
-
-        try {
-            const response = await fetch(qrUrl);
-            const blob = await response.blob();
-
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'darshan-payment-qr.png';
-
-            document.body.appendChild(a);
-            a.click();
-
-            a.remove();
-            window.URL.revokeObjectURL(url);
-        } catch (err) {
-            setError('Failed to download QR code');
         }
     };
 
@@ -216,75 +173,17 @@ const DarshanRegistration = () => {
             age: '',
             gender: '',
             category: '',
-            darshan: ''
+            darshan: '',
+            mobile: '',
+            aadhaar: null
         });
         setSavedDevotees([]);
-        setMobile('');
-        setPaymentMode('');
         setEditingDevotee(null);
         setError('');
-    };
-
-    const PRICE_PER_DARSHAN = 39;
-
-    const totalAmount = savedDevotees.reduce((sum, devotee) => {
-        const age = Number(devotee.age);
-        if (age >= 60) return sum; // free for senior citizens
-        return sum + PRICE_PER_DARSHAN;
-    }, 0);
-
-    const isFreeDarshan = totalAmount === 0;
-    const peopleBelow60 = savedDevotees.filter(
-        d => Number(d.age) < 60
-    ).length;
-
-    const PriceBackend =
-        process.env.NEXT_PUBLIC_BACKEND_URL + '/vr-darshan/price';
-
-    const sendPeopleBelow60 = async (count) => {
-        const res = await fetch(
-            `${PriceBackend}?number_of_persons=${count}`,
-            { method: 'GET' }
-        );
-
-        if (!res.ok) throw new Error('Price API failed');
-        return await res.json();
-    };
-
-    const lastQRCountRef = useRef(null);
-
-    useEffect(() => {
-        if (paymentMode !== 'upi') return;
-        if (peopleBelow60 === 0) return;
-
-        if (lastQRCountRef.current === peopleBelow60 && qrUrl) {
-            return;
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
         }
-
-        const fetchQR = async () => {
-            try {
-                setQrLoading(true);
-                setQrUrl(null);
-
-                const priceResponse = await sendPeopleBelow60(peopleBelow60);
-                setQrUrl(priceResponse.payment_qr_url);
-                lastQRCountRef.current = peopleBelow60;
-            } catch (err) {
-                setError('Failed to generate QR code');
-            } finally {
-                setQrLoading(false);
-            }
-        };
-
-        fetchQR();
-    }, [paymentMode, peopleBelow60]);
-
-    useEffect(() => {
-        setQrUrl(null);
-        lastQRCountRef.current = null;
-    }, [peopleBelow60]);
-
-
+    };
 
     // Registration Form
     if (step === 'form') {
@@ -293,7 +192,6 @@ const DarshanRegistration = () => {
                 <div className="max-w-2xl mx-auto">
                     <div className="bg-white rounded-xl shadow-xl border-b-4 border-orange-600 p-4 sm:p-6 mb-6 flex flex-col items-center justify-center">
                         <div className="w-fit flex justify-end flex-col text-center">
-                            {/* <div className="text-4xl sm:text-5xl mb-3">🕉️</div> */}
                             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-2">
                                 Instant Darshan Registration
                             </h1>
@@ -311,7 +209,7 @@ const DarshanRegistration = () => {
                                     {/* Full Name */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Full Name
+                                            Full Name (Optional)
                                         </label>
                                         <input
                                             type="text"
@@ -327,7 +225,7 @@ const DarshanRegistration = () => {
                                     {/* Age */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Age
+                                            Age (Optional)
                                         </label>
                                         <input
                                             type="number"
@@ -344,7 +242,7 @@ const DarshanRegistration = () => {
                                     {/* Gender */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Gender
+                                            Gender (Optional)
                                         </label>
                                         <div className="grid grid-cols-3 gap-2">
                                             {['Male', 'Female', 'Other'].map((g) => (
@@ -367,7 +265,7 @@ const DarshanRegistration = () => {
                                     {/* Category */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Darshan Category
+                                            Darshan Category (Optional)
                                         </label>
                                         <select
                                             value={currentDevotee.category}
@@ -392,7 +290,7 @@ const DarshanRegistration = () => {
                                     {/* Darshan */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Select Darshan
+                                            Select Darshan (Optional)
                                         </label>
                                         <select
                                             value={currentDevotee.darshan}
@@ -412,10 +310,62 @@ const DarshanRegistration = () => {
                                         </select>
                                     </div>
 
+                                    {/* Aadhaar Upload */}
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Aadhaar Card (Optional)
+                                        </label>
+                                        
+                                        {!currentDevotee.aadhaar ? (
+                                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-orange-400 transition-colors">
+                                                <input
+                                                    ref={fileInputRef}
+                                                    type="file"
+                                                    accept="image/jpeg,image/jpg,image/png,application/pdf"
+                                                    onChange={handleFileUpload}
+                                                    className="hidden"
+                                                    id="aadhaar-upload"
+                                                />
+                                                <label
+                                                    htmlFor="aadhaar-upload"
+                                                    className="cursor-pointer flex flex-col items-center"
+                                                >
+                                                    <Upload className="text-gray-400 mb-2" size={32} />
+                                                    <span className="text-sm text-gray-600">
+                                                        Click to upload Aadhaar Card
+                                                    </span>
+                                                    <span className="text-xs text-gray-500 mt-1">
+                                                        JPG, PNG or PDF (Max 5MB)
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        ) : (
+                                            <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    <Check className="text-green-600" size={20} />
+                                                    <div>
+                                                        <p className="text-sm font-medium text-gray-800">
+                                                            {currentDevotee.aadhaar.name}
+                                                        </p>
+                                                        <p className="text-xs text-gray-600">
+                                                            {(currentDevotee.aadhaar.size / 1024).toFixed(2)} KB
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    onClick={removeAadhaar}
+                                                    className="text-red-600 hover:text-red-700"
+                                                >
+                                                    <Trash2 size={20} />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
                                     {/* Mobile */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Mobile Number
+                                            Mobile Number (Optional)
                                         </label>
 
                                         <div className="flex items-center gap-2 w-full">
@@ -427,9 +377,9 @@ const DarshanRegistration = () => {
                                             {/* Mobile Input */}
                                             <input
                                                 type="text"
-                                                value={mobile}
+                                                value={currentDevotee.mobile}
                                                 onChange={(e) =>
-                                                    setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))
+                                                    setCurrentDevotee({ ...currentDevotee, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })
                                                 }
                                                 placeholder="9876543210"
                                                 maxLength="10"
@@ -437,7 +387,6 @@ const DarshanRegistration = () => {
                                             />
                                         </div>
                                     </div>
-
 
                                     {/* Buttons */}
                                     <div className="flex gap-2 pt-4">
@@ -450,8 +399,13 @@ const DarshanRegistration = () => {
                                                         age: '',
                                                         gender: '',
                                                         category: '',
-                                                        darshan: ''
+                                                        darshan: '',
+                                                        mobile: '',
+                                                        aadhaar: null
                                                     });
+                                                    if (fileInputRef.current) {
+                                                        fileInputRef.current.value = '';
+                                                    }
                                                 }}
                                                 className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
                                             >
@@ -475,7 +429,7 @@ const DarshanRegistration = () => {
                                     )}
                                 </div>
 
-                                {/* Added Devotees — NOW BELOW BUTTON */}
+                                {/* Added Devotees */}
                                 {savedDevotees.length > 0 && (
                                     <div className="bg-gray-50 rounded-xl p-4">
                                         <h3 className="font-semibold text-gray-800 mb-4">
@@ -502,11 +456,20 @@ const DarshanRegistration = () => {
                                                         </div>
                                                     </div>
                                                     <div className="text-sm text-gray-600 space-y-1">
-                                                        <p><strong>Name:</strong> {devotee.name}</p>
-                                                        <p><strong>Age:</strong> {devotee.age}</p>
-                                                        <p><strong>Gender:</strong> {devotee.gender}</p>
-                                                        <p><strong>Category:</strong> {devotee.category}</p>
-                                                        <p><strong>Darshan:</strong> {devotee.darshan}</p>
+                                                        {devotee.name && <p><strong>Name:</strong> {devotee.name}</p>}
+                                                        {devotee.age && <p><strong>Age:</strong> {devotee.age}</p>}
+                                                        {devotee.gender && <p><strong>Gender:</strong> {devotee.gender}</p>}
+                                                        {devotee.mobile && <p><strong>Mobile:</strong> +91 {devotee.mobile}</p>}
+                                                        {devotee.category && <p><strong>Category:</strong> {devotee.category}</p>}
+                                                        {devotee.darshan && <p><strong>Darshan:</strong> {devotee.darshan}</p>}
+                                                        {devotee.aadhaar && (
+                                                            <p className="flex items-center gap-1">
+                                                                <strong>Aadhaar:</strong> 
+                                                                <span className="text-green-600 flex items-center gap-1">
+                                                                    <Check size={14} /> Uploaded
+                                                                </span>
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
                                             ))}
@@ -517,249 +480,14 @@ const DarshanRegistration = () => {
                             </div>
                         </div>
 
-
-                        <div className="flex justify-center">
-                            <button
-                                onClick={handleProceedToPayment}
-                                className="  w-sm py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-bold text-lg shadow-lg"
-                            >
-                                Proceed to Payment →
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    // Payment Screen
-    if (step === 'payment') {
-        return (
-            <div className="w-auto min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 p-4 sm:p-6 flex items-center justify-center">
-                <div className="max-w-6xl mx-auto">
-                    <div className="bg-white rounded-xl shadow-xl p-6 sm:p-8">
-                        <div className="mb-6 flex items-center gap-5 md:gap-40 ">
-                            {/* Back button */}
-                            <button
-                                onClick={() => setStep('form')}
-                                className=" flex items-center gap-1 bg-gray-300 md:p-2 rounded-lg  text-black hover:text-gray-800 hover:shadow-2xl transition-colors cursor-pointer"
-                            >
-                                <ArrowLeft />
-                            </button>
-
-                            {/* Title */}
-                            <h1 className="md:text-2xl sm:text-3xl font-bold text-gray-800 text-center">
-                                Complete Your Payment
-                            </h1>
-                        </div>
-
-
-
-
-                        <div className={`grid gap-8 ${isFreeDarshan ? 'grid-cols-1 place-items-center' : 'md:grid-cols-2'
-                            }`}>
-                            {/* Left Column - Summary */}
-                            <div className="space-y-4">
-                                <div className="bg-gray-50 rounded-lg p-4">
-                                    <h3 className="font-semibold text-gray-800 mb-3">Registration Summary</h3>
-                                    <p className="text-sm text-gray-600 mb-1">
-                                        <strong>Mobile:</strong> +91 {mobile}
-                                    </p>
-                                    <p className="text-sm text-gray-600">
-                                        <strong>Total Devotees:</strong> {savedDevotees.length}
-                                    </p>
-                                </div>
-
-                                <div className="bg-gray-50 rounded-lg p-4 max-h-80 overflow-y-auto">
-                                    <h3 className="font-semibold text-gray-800 mb-3">Devotee Details</h3>
-                                    <div className="space-y-3">
-                                        {savedDevotees.map((devotee, index) => (
-                                            <div key={devotee.id} className="bg-white rounded-lg p-3 shadow-sm">
-                                                <h4 className="font-medium text-gray-800 mb-2">
-                                                    Devotee {index + 1}
-                                                </h4>
-                                                <div className="text-xs text-gray-600 space-y-1">
-                                                    <p><strong>Name:</strong> {devotee.name}</p>
-                                                    <p><strong>Age:</strong> {devotee.age}</p>
-                                                    <p><strong>Gender:</strong> {devotee.gender}</p>
-                                                    <p><strong>Darshan:</strong> {devotee.darshan}</p>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="bg-orange-600 text-white rounded-lg p-4">
-                                    <p className="text-sm mb-2">Total Amount</p>
-                                    <p className="text-2xl font-bold">₹{totalAmount}</p>
-                                    {/* <p className="text-sm opacity-90 mt-1">
-                                        {savedDevotees.length} devotee(s) × ₹39
-                                    </p> */}
-                                </div>
-                            </div>
-
-                            {/* Right Column - Payment Options */}
-                            <div className="space-y-4">
-                                {!isFreeDarshan && (
-                                    <>
-                                        <h3 className="font-semibold text-gray-800 mb-4">
-                                            Select Payment Mode
-                                        </h3>
-
-                                        {/* UPI */}
-                                        <div
-                                            onClick={() => setPaymentMode('upi')}
-                                            className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${paymentMode === 'upi'
-                                                ? 'border-blue-500 bg-blue-50'
-                                                : 'border-gray-300 hover:border-blue-300'
-                                                }`}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <input type="radio" checked={paymentMode === 'upi'} readOnly />
-                                                <div>
-                                                    <p className="font-medium text-gray-800">UPI Payment</p>
-                                                    <p className="text-sm text-gray-600">
-                                                        Pay via Google Pay, PhonePe, Paytm, etc.
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Cash */}
-                                        <div
-                                            onClick={() => setPaymentMode('cash')}
-                                            className={`border-2 rounded-lg p-4 cursor-pointer transition-all ${paymentMode === 'cash'
-                                                ? 'border-green-500 bg-green-50'
-                                                : 'border-gray-300 hover:border-green-300'
-                                                }`}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <input type="radio" checked={paymentMode === 'cash'} readOnly />
-                                                <div>
-                                                    <p className="font-medium text-gray-800">Cash Payment</p>
-                                                    <p className="text-sm text-gray-600">
-                                                        Pay in cash at the venue
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {paymentMode === 'upi' && (
-                                            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-6 mt-4">
-                                                <h4 className="font-semibold text-gray-800 mb-3 text-center">
-                                                    Scan & Pay
-                                                </h4>
-                                                <div className="text-center mb-4">
-                                                    <div className="inline-flex items-center gap-2 text-3xl font-bold text-gray-800">
-                                                        <IndianRupee size={32} />
-                                                        {totalAmount}
-                                                    </div>
-                                                </div>
-
-                                                <div className="bg-white rounded-lg p-6 mb-4 relative">
-                                                    <div className="absolute top-2 left-2 w-6 h-6 border-l-2 border-t-2 border-blue-500"></div>
-                                                    <div className="absolute top-2 right-2 w-6 h-6 border-r-2 border-t-2 border-blue-500"></div>
-                                                    <div className="absolute bottom-2 left-2 w-6 h-6 border-l-2 border-b-2 border-blue-500"></div>
-                                                    <div className="absolute bottom-2 right-2 w-6 h-6 border-r-2 border-b-2 border-blue-500"></div>
-
-                                                    {qrLoading && (
-                                                        <p className="text-center text-sm text-gray-500">
-                                                            Generating QR...
-                                                        </p>
-                                                    )}
-
-                                                    {qrUrl && (
-                                                        <img
-                                                            src={qrUrl}
-                                                            alt="UPI QR Code"
-                                                            className="w-48 h-48 mx-auto rounded"
-                                                        />
-                                                    )}
-
-                                                </div>
-
-                                                <p className="text-center text-sm text-gray-600 mb-4 font-mono">
-                                                    UPI ID: 6260499299@okbizaxis
-                                                </p>
-
-                                                <button
-                                                    onClick={downloadQR}
-                                                    disabled={!qrUrl}
-                                                    className="w-full py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                                                >
-                                                    <Download size={18} />
-                                                    Download QR Code
-                                                </button>
-
-                                                {/* <div className="bg-blue-100 rounded-lg p-4 mt-4">
-                                                    <p className="font-semibold text-gray-800 mb-2">
-                                                        📱 Payment Instructions:
-                                                    </p>
-                                                    <ol className="text-sm text-gray-700 space-y-1 list-decimal list-inside">
-                                                        <li>Open any UPI app on your phone</li>
-                                                        <li>Scan the QR code above</li>
-                                                        <li>Verify the amount ₹{totalAmount}</li>
-                                                        <li>Complete the payment</li>
-                                                        <li>Click Register button below</li>
-                                                    </ol>
-                                                </div> */}
-                                            </div>
-                                        )}
-
-                                        {paymentMode === 'cash' && (
-                                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-6 mt-4">
-                                                <div className="text-center mb-4">
-                                                    <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-3">
-                                                        <IndianRupee size={32} className="text-green-600" />
-                                                    </div>
-                                                    <h4 className="font-semibold text-gray-800 mb-2">
-                                                        Cash Payment Selected
-                                                    </h4>
-                                                    <div className="text-3xl font-bold text-gray-800">
-                                                        ₹{totalAmount}
-                                                    </div>
-                                                </div>
-
-                                                <div className="bg-white rounded-lg p-4">
-                                                    <p className="font-semibold text-gray-800 mb-2">
-                                                        💡 Please Note:
-                                                    </p>
-                                                    <ul className="text-sm text-gray-700 space-y-2">
-                                                        <li>• Please carry exact change if possible</li>
-                                                        <li>• Payment to be made at the venue counter</li>
-                                                        <li>• Keep your registration confirmation ready</li>
-                                                        <li>• Cash payment counter opens at 6:00 AM</li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </>
-                                )}
-
-                            </div>
-                        </div>
-                        {error && (
-                            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 flex items-start gap-3 mt-6">
-                                <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={20} />
-                                <span className="text-red-700 text-sm">{error}</span>
-                            </div>
-                        )}
-
-                        <div className="flex gap-4 mt-8 justify-center items-center">
-
+                        <div className="flex justify-center mt-6">
                             <button
                                 onClick={handleFinalSubmit}
-                                disabled={(!paymentMode && !isFreeDarshan) || isSubmitting}
-                                className={`
-    ${isFreeDarshan ? 'px-6 py-2 text-base' : 'px-8 py-3 text-lg'}
-    bg-orange-600 text-white rounded-lg
-    hover:bg-orange-700 transition-colors font-semibold
-    disabled:bg-gray-400 disabled:cursor-not-allowed
-    ${isFreeDarshan ? 'mx-auto w-auto' : 'w-full'}
-  `}
+                                disabled={isSubmitting}
+                                className="px-8 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-bold text-lg shadow-lg disabled:bg-gray-400 disabled:cursor-not-allowed"
                             >
-                                {isSubmitting ? 'Processing...' : 'Register'}
+                                {isSubmitting ? 'Processing...' : 'Complete Registration →'}
                             </button>
-
                         </div>
                     </div>
                 </div>
@@ -796,15 +524,19 @@ const DarshanRegistration = () => {
                         Registration Completed!
                     </h2>
                     <p className="text-gray-600 mb-6">
-                        {paymentMode === 'upi'
-                            ? 'Your registration is submitted. Please complete the payment to confirm your darshan booking.'
-                            : 'Your cash payment registration has been submitted successfully. Please make the payment at the venue counter.'}
+                        Your darshan registration has been submitted successfully. Thank you for choosing Tirth Ghumo.
                     </p>
                     <button
                         onClick={resetForm}
-                        className="w-full py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-bold"
+                        className="w-full py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-bold mb-5"
                     >
                         Register Another
+                    </button>
+                    <button
+                        onClick={() => router.push('/')}
+                        className="w-full py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-bold mt-2"
+                    >
+                        Home
                     </button>
                 </div>
             </div>
