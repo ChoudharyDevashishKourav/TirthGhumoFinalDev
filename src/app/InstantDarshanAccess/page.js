@@ -27,7 +27,8 @@ const DarshanRegistration = () => {
             'SHRI BHIMASHANKAR',
             'OMKARESHWAR',
             'SHRI TRIMBAKESHWAR MANDIR',
-            'SHRI BHOJESHWAR MANDIR'
+            'SHRI BAIDYANATH JYOTIRLINGA',
+            'KEDARNATH'
         ],
     };
 
