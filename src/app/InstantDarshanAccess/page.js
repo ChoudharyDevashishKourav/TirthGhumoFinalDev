@@ -24,10 +24,11 @@ const DarshanRegistration = () => {
     const darshanOptions = {
         'Jyotirlingas': [
             'SHRI NAGESHWAR JYOTIRLINGA',
-            'SHRI BHIMASHANKAR',
-            'OMKARESHWAR',
-            'SHRI TRIMBAKESHWAR MANDIR',
-            'SHRI BHOJESHWAR MANDIR'
+            'SHRI BHIMASHANKAR JYOTIRLINGA',
+            'SHRI OMKARESHWAR JYOTIRLINGA',
+            'SHRI TRIMBAKESHWAR JYOTIRLINGA',
+            'SHRI BAIDYANATH JYOTIRLINGA',
+            'KEDARNATH'
         ],
     };
 
@@ -209,7 +210,7 @@ const DarshanRegistration = () => {
                                     {/* Full Name */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Full Name (Optional)
+                                            Full Name 
                                         </label>
                                         <input
                                             type="text"
@@ -225,7 +226,7 @@ const DarshanRegistration = () => {
                                     {/* Age */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Age (Optional)
+                                            Age 
                                         </label>
                                         <input
                                             type="number"
@@ -242,7 +243,7 @@ const DarshanRegistration = () => {
                                     {/* Gender */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Gender (Optional)
+                                            Gender 
                                         </label>
                                         <div className="grid grid-cols-3 gap-2">
                                             {['Male', 'Female', 'Other'].map((g) => (
@@ -265,7 +266,7 @@ const DarshanRegistration = () => {
                                     {/* Category */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Darshan Category (Optional)
+                                            Darshan Category 
                                         </label>
                                         <select
                                             value={currentDevotee.category}
@@ -290,7 +291,7 @@ const DarshanRegistration = () => {
                                     {/* Darshan */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Select Darshan (Optional)
+                                            Select Darshan 
                                         </label>
                                         <select
                                             value={currentDevotee.darshan}
@@ -313,7 +314,7 @@ const DarshanRegistration = () => {
                                     {/* Aadhaar Upload */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Aadhaar Card (Optional)
+                                            Aadhaar Card 
                                         </label>
                                         
                                         {!currentDevotee.aadhaar ? (
@@ -365,7 +366,7 @@ const DarshanRegistration = () => {
                                     {/* Mobile */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                                            Mobile Number (Optional)
+                                            Mobile Number 
                                         </label>
 
                                         <div className="flex items-center gap-2 w-full">
