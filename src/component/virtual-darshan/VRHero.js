@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { useState, useRef } from "react";
+import VR_Slider from "./VR_Slider";
 
 const LandingPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -142,7 +143,7 @@ const LandingPage = () => {
           </div>
         </div>
       </div>
-
+        <VR_Slider></VR_Slider>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
@@ -248,51 +249,8 @@ const LandingPage = () => {
 
         </div>
 
-        <div className="mb-20">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              Available Spiritual Destinations
-            </h2>
-            <p className="text-xl text-gray-600">
-              Immerse yourself in the most sacred places of spiritual significance
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {destinations.map((destination, index) => (
-              <div
-                key={index}
-                className="group relative overflow-hidden rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500"
-              >
-                <div className="aspect-[4/5] overflow-hidden">
-                  <img
-                    src={destination.image}
-                    alt={destination.name}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end">
-                  <div className="p-6 text-white transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                    <h3 className="text-2xl font-bold mb-2">{destination.name}</h3>
-                    <p className="text-gray-200 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      {destination.description}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="text-center mt-5">
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="cursor-pointer inline-flex items-center gap-2 bg-orange-600 text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-orange-700 transition-all duration-300 shadow-lg hover:shadow-xl"
-            >
-              <MapPin className="w-5 h-5" />
-              See All Destinations
-            </button>
-          </div>
-        </div>
-
+        
+        
 
         <div className="text-center bg-gradient-to-br from-orange-500 to-amber-400 rounded-3xl p-14 text-white">
           <Smartphone className="w-16 h-16 mx-auto mb-6 opacity-90" />
